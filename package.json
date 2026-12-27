@@ -1,0 +1,1 @@
+{"name":"khod-w-hat","private":true,"scripts":{"start":"node server.js","test":"node --test test.js"},"dependencies":{"express":"4.21.2","socket.io":"4.8.1"},"devDependencies":{"socket.io-client":"^4.8.1"}}

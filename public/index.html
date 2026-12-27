@@ -1,0 +1,90 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>خد وهات</title>
+<link href="https://fonts.googleapis.com/css2?family=Handjet:wght@800&family=Readex+Pro:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font-family:'Readex Pro',sans-serif;color:#fff;background:linear-gradient(#0d1020 0 130px,#050712 130px 142px,transparent 142px),repeating-linear-gradient(90deg,#0f6b39 0 80px,#0d5c32 80px 160px);min-height:100dvh;padding:12px}
+main{max-width:1100px;margin:auto;display:grid;gap:14px}
+.card{background:#11162b;border:3px solid #050712;box-shadow:4px 4px #050712;padding:16px;display:grid;gap:12px;align-content:start}
+.logo{font:800 48px Handjet;text-align:center;text-shadow:3px 3px #050712}.logo b{color:#ffc83d}
+input,button{font:700 16px 'Readex Pro';min-height:50px;width:100%;padding:8px 14px;border:3px solid #050712;color:#fff;background:#151b33}
+button{background:#d7122e;box-shadow:3px 3px #050712;cursor:pointer}button:active{translate:2px 2px}button:disabled{opacity:.4}.alt{background:#222b4d}
+.row{display:flex;gap:8px}.kit.on{outline:3px solid #ffc83d;outline-offset:2px}
+.narrow{max-width:460px;width:100%;margin:auto}svg{shape-rendering:crispEdges;display:block;margin:auto}
+#preview svg{width:128px;height:128px}
+#game{display:grid;gap:14px}@media(min-width:900px){#game{grid-template-columns:5fr 7fr;align-items:center}}
+h2{font-size:20px;text-align:center}small{color:#c2c9e6}
+#arena{position:relative;height:390px;max-width:600px;width:100%;margin:auto;border:4px solid #fff8;background:linear-gradient(#0000 calc(50% - 2px),#fff6 0 calc(50% + 2px),#0000 0)}#arena:before,#arena:after{content:"";position:absolute;left:30%;width:40%;height:14%;border:3px solid #fff6}#arena:before{top:0}#arena:after{bottom:0}
+.p{position:absolute;translate:-50% -50%;width:92px;background:#11162b;border:3px solid #050712;padding:5px;text-align:center;font-size:12px;overflow:hidden;white-space:nowrap}
+.p svg{width:40px;height:40px}.p.turn{background:#ffc83d;color:#0d1020}.p.out{opacity:.4;filter:grayscale(1)}
+.lobby .p{position:static;translate:none}
+#center{position:absolute;inset:0;margin:auto;width:110px;height:110px;border-radius:50%;display:grid;place-items:center;transition:translate .35s steps(6);z-index:2}
+.p.hit{animation:hit .6s steps(4) 2}@keyframes hit{50%{background:#d7122e;scale:1.15}}
+#center div{width:92px;height:92px;border-radius:50%;background:#11162b;display:grid;place-items:center}
+#ball{width:58px;height:58px}#ball.hot{animation:shake .15s infinite}@keyframes shake{25%{translate:-3px 1px}75%{translate:3px -1px}}
+#time{position:absolute;bottom:-26px;background:#11162b;border:2px solid #050712;padding:2px 14px;font:800 28px Handjet}
+.heart{display:inline-block;color:#d7122e}ol{list-style:none;padding:0;display:grid;gap:6px}li{display:flex;justify-content:space-between;background:#151b33;padding:10px 14px}li:first-child{background:#ffc83d;color:#0d1020}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main>
+<div class="row" style="align-items:center"><div class="logo" style="flex:1">خد ⚽ <b>وهات</b></div><button id="mute" class="alt" style="width:56px" aria-label="الصوت">🔊</button></div>
+<section id="home" class="card narrow"><div id="preview"></div><label for="name">اكتب اسمك</label><input id="name" maxlength="14"><div>اختار لون الطقم</div><div class="row" id="kits"></div><button id="enter" disabled>اعمل أوضة</button></section>
+<section id="wait" class="card narrow lobby" hidden><h2 id="code"></h2><div class="row" id="roster" style="flex-wrap:wrap;justify-content:center"></div><button id="share" class="alt">ابعت اللينك لصحابك</button><button id="start">ابدأ الماتش</button></section>
+<div id="game" hidden><div style="display:grid;gap:12px">
+<section class="card"><small id="meta"></small><h2 id="question"></h2><small id="used"></small></section>
+<section class="card"><form id="form" class="row"><input id="ans" autocomplete="off" placeholder="اكتب إجابتك هنا..."><button id="pass" style="width:100px">باصي</button></form><button id="skip" class="alt">مش عارف (ناقص قلب)</button></section></div>
+<div id="arena"><div id="center"><div><svg id="ball" viewBox="0 0 16 16"><path fill="#050712" d="M4 3h8v1h1v8h-1v1H4v-1H3V4h1z"/><path fill="#fff" d="M4 4h8v8H4z"/><path fill="#050712" d="M5 6h2v2H5zM9 6h2v2H9zM6 10h4v1H6z"/></svg></div><span id="time"></span></div><div id="seats"></div></div></div>
+<section id="end" class="card narrow" hidden><h2 style="font:800 44px Handjet;color:#ffc83d">🏆 <span id="winner"></span></h2><ol id="rank"></ol><button id="again">العب تاني</button><button id="home2" class="alt">اللوبي</button></section>
+<div id="msg" class="card narrow" role="status" hidden></div>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $=id=>document.getElementById(id),io_=io();
+const KITS=['#d7122e','#fff','#4bb4f0','#ffc83d','#128a4a','#141414'],SKIN=['#f3c69f','#e2aa79','#c68652','#8d5524','#f3c69f','#d99b66'];
+const player=(k,i=0)=>`<svg viewBox="0 0 16 16"><path fill="#050712" d="M5 1h6v1h1v1H4V2h1zM4 12h3v2H4zM9 12h3v2H9z"/><path fill="${SKIN[i]}" d="M5 3h6v4H5z"/><path fill="#050712" d="M6 4h1v1H6zM9 4h1v1H9zM7 6h2v1H7z"/><path fill="${KITS[k]}" d="M4 7h8v5H4zM2 7h2v4H2zM12 7h2v4h-2z"/>${k==1?'<path fill="#d7122e" d="M5 7h2v5H5zM9 7h2v5H9z"/>':''}<path fill="#ffc83d" d="M4 14h3v1H4zM9 14h3v1H9z"/></svg>`;
+let kit=0,me,S,end=0,muted=false,ac,tick=0,code=new URLSearchParams(location.search).get('room')||'';
+function beep(f,d=.08){if(muted)return;try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}}
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊'};
+function pick(i){kit=i;$('preview').innerHTML=player(i);[...$('kits').children].forEach((b,j)=>b.classList.toggle('on',i===j))}
+KITS.forEach((c,i)=>{const b=document.createElement('button');b.className='kit';b.style.padding=0;b.style.background=i==1?'repeating-linear-gradient(90deg,#fff 0 6px,#d7122e 6px 12px)':c;b.ariaLabel='طقم '+(i+1);b.onclick=()=>{pick(i);beep(600)};$('kits').append(b)});pick(0);
+if(code)$('enter').textContent='ادخل الملعب';
+$('name').oninput=()=>$('enter').disabled=!$('name').value.trim();
+function say(t){$('msg').textContent=t;$('msg').hidden=!t}
+function join(token){io_.emit('join',{code,name:$('name').value,kit,token},r=>{if(r.error)return say(r.error);me=r.id;code=r.code;sessionStorage.setItem('kw-'+code,r.token);history.replaceState(0,'','?room='+code);say('')})}
+$('enter').onclick=()=>{beep(520);join()};
+io_.on('connect',()=>{const t=code&&sessionStorage.getItem('kw-'+code);if(t)join(t)});
+$('share').onclick=async()=>{const url=location.href;try{if(navigator.share)await navigator.share({text:'يلا نلعب خد وهات! ⚽🔥',url});else{await navigator.clipboard.writeText(url);say('اللينك اتنسخ')}}catch{say(url)}};
+$('start').onclick=$('again').onclick=()=>io_.emit('start');
+$('home2').onclick=()=>location.href='/';
+$('skip').onclick=()=>io_.emit('skip');
+$('form').onsubmit=e=>{e.preventDefault();io_.emit('answer',$('ans').value);$('ans').select()};
+io_.on('bad',t=>{say(t);beep(150,.2)});
+function card(p,i){const d=document.createElement('div');d.className='p'+(S.phase==='play'&&p.id===S.turn?' turn':'')+(S.phase!=='wait'&&!p.hearts?' out':'');
+  d.innerHTML=player(p.kit,i)+'<div class="heart">'+'♥'.repeat(p.hearts)+'</div><div></div>';
+  d.lastChild.textContent=p.name+(p.id===me?' (أنت)':'')+(p.online?'':' 📴');return d}
+io_.on('state',s=>{
+  const old=S,changed=!S||S.turn!==s.turn||S.q!==s.q||S.phase!==s.phase;S=s;end=performance.now()+s.left;
+  const mine=s.turn===me&&s.phase==='play',host=s.host===me;
+  $('home').hidden=true;$('wait').hidden=s.phase!=='wait';$('game').hidden=s.phase!=='play';$('end').hidden=s.phase!=='end';
+  $('code').textContent=`أوضة ${s.code} (${s.players.length} من 6)`;
+  $('start').hidden=$('again').hidden=!host;$('start').disabled=s.players.filter(p=>p.online).length<2;
+  $('roster').replaceChildren(...s.players.map(card));
+  // أنت دايماً تحت في النص
+  const at=Math.max(0,s.players.findIndex(p=>p.id===me)),n=s.players.length;
+  $('seats').replaceChildren(...s.players.map((p,i)=>{const d=card(p,i),a=Math.PI/2+2*Math.PI*((i-at+n)%n)/n;d.style.left=50+42*Math.cos(a)+'%';d.style.top=50+42*Math.sin(a)+'%';return d}));
+  $('question').textContent=s.q?'قول اسم '+s.q:'';$('used').textContent=s.used.join('، ');
+  const t=s.players.find(p=>p.id===s.turn);$('meta').textContent=(mine?'دورك دلوقتي!':'دور '+(t?t.name:''))+' | '+(s.cat||'كورة')+' | '+s.used.length+' إجابة';
+  $('ans').disabled=$('pass').disabled=$('skip').disabled=!mine;
+  if(s.phase==='end'){const w=s.players.find(p=>p.id===s.winner);$('winner').textContent=w?w.name:'';
+    $('rank').replaceChildren(...[...s.players].sort((a,b)=>(b.id===s.winner)-(a.id===s.winner)||b.hearts-a.hearts||b.score-a.score).map(p=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=p.name;b.textContent='♥ '+p.hearts+' | إجابات: '+p.score;li.append(a,b);return li}))}
+  const a=$('arena'),el=[...$('seats').children],ti=s.players.findIndex(p=>p.id===s.turn),d=el[ti];
+  // الكورة بتروح ناحية صاحب الدور
+  if(d&&s.phase==='play')$('center').style.translate=`${(parseFloat(d.style.left)-50)*a.clientWidth/250}px ${(parseFloat(d.style.top)-50)*a.clientHeight/250}px`;
+  old?.players.forEach(p=>{const i=s.players.findIndex(x=>x.id===p.id);if(i>=0&&s.players[i].hearts<p.hearts)el[i]?.classList.add('hit')});
+  if(old&&old.used.length<s.used.length)beep(880,.12);
+  if(old&&old.players.some(p=>s.players.some(x=>x.id===p.id&&x.hearts<p.hearts)))beep(90,.35);
+  if(changed){$('ans').value='';say(s.phase==='play'?s.msg:'');if(mine){$('ans').focus();navigator.vibrate?.(150)}}});
+setInterval(()=>{if(S?.phase!=='play')return;const ms=Math.max(0,end-performance.now()),n=Math.ceil(ms/1000),hot=n<=5;
+  $('time').textContent=n;$('ball').classList.toggle('hot',hot);
+  $('center').style.background=`conic-gradient(${hot?'#d7122e':'#ffc83d'} ${ms/S.limit}turn,#050712 0)`;
+  if(hot&&n&&n!==tick)beep(660,.04);tick=n},100);
+</script></html>
